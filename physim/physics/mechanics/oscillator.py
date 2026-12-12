@@ -5,10 +5,10 @@ class HarmonicOscillator(PhysicalSystem):
     """Model a mass undergoing one-dimensional harmonic motion."""
 
     def __init__(self, m: float, k: float):
-        self.mass = m
-        self.spring_constant = k
         if m <= 0 or k <= 0:
             raise ValueError("Mass and spring constant must be positive.")
+        self.mass = m
+        self.spring_constant = k
 
     @property
     def state_labels(self) -> list[str]:
