@@ -43,10 +43,12 @@ def test_derivative_zero_at_equilibrium():
     np.testing.assert_allclose(osc.derivative(0.0, np.array([0.0, 0.0])), [0.0, 0.0])
 
 def test_omega():
+    """Test that the oscillator angular frequency uses sqrt(k/m)."""
     osc = HarmonicOscillator(m=2.0, k=8.0)  # sqrt(8/2) = 2
     assert osc.omega == pytest.approx(2.0)
 
 def test_state_labels():
+    """Test that oscillator state labels describe position and velocity."""
     osc = HarmonicOscillator(m=1.0, k=1.0)
     assert osc.state_labels == ["position", "velocity"]
 

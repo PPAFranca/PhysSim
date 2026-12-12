@@ -18,6 +18,7 @@ class _MinimalSystem(PhysicalSystem):
         return -y
 
 def test_optional_methods_raise_not_implemented():
+    """Optional base methods should raise when they are not implemented."""
     system = _MinimalSystem()
     with pytest.raises(NotImplementedError):
         system.energy(0.0, np.array([1.0]))
