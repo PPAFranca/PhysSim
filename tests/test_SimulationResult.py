@@ -5,6 +5,7 @@ from physim.core.state import SimulationResult
 
 
 def test_valid_result_stores_fields():
+    """Test that a valid simulation result retains its fields."""
     t = np.array([0.0, 0.1, 0.2])
     y = np.array([[1.0, 0.0], [0.9, -0.1], [0.8, -0.2]])
     result = SimulationResult(t=t, y=y, state_labels=["position", "velocity"])
@@ -32,12 +33,14 @@ def test_y_rows_correspond_to_time_points():
 
 @pytest.mark.parametrize("t", [0.0, [[0.0, 1.0]]])  # 0-D scalar, 2-D matrix
 def test_non_1d_t_raises(t):
+    """Test that time arrays with invalid dimensionality raise an error."""
     with pytest.raises(ValueError):
         SimulationResult(t=t, y=[[1.0, 0.0]], state_labels=["x", "v"])
 
 
 @pytest.mark.parametrize("y", [[1.0, 0.0], [[[1.0, 0.0]]]])  # 1-D, 3-D
 def test_non_2d_y_raises(y):
+    """Test that state arrays with invalid dimensionality raise an error."""
     with pytest.raises(ValueError):
         SimulationResult(t=[0.0], y=y, state_labels=["x", "v"])
 

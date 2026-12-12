@@ -3,6 +3,8 @@ import numpy as np
 
 @dataclass
 class SimulationResult:
+    """Store a simulation's time points and corresponding state values."""
+
     t: np.ndarray
     y: np.ndarray
     state_labels: list[str]
