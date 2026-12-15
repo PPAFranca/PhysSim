@@ -1,10 +1,9 @@
+import numpy as np
+import math
 from physim.integrators.base import Integrator
 from physim.physics.base import PhysicalSystem
 from physim.core.config import SimulationConfig
 from physim.core.state import SimulationResult
-
-import numpy as np
-import math
 
 def run_simulation(system: PhysicalSystem, integrator: Integrator, config: SimulationConfig) -> SimulationResult:
     if len(config.y0) != len(system.state_labels):

@@ -1,5 +1,5 @@
-from abc import ABC, abstractmethod
 import numpy as np
+from abc import ABC, abstractmethod
 
 class PhysicalSystem(ABC):
     """Abstract base class for physical systems and their equations of motion."""

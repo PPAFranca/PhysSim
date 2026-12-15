@@ -1,6 +1,6 @@
+import numpy as np
 from abc import ABC, abstractmethod
 from physim.physics.base import PhysicalSystem
-import numpy as np
 
 class Integrator(ABC):
     """Base class for numerical integrators."""
