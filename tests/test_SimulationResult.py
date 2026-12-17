@@ -1,4 +1,6 @@
 # AI-assisted: test file written with Claude (Anthropic), Dec 2026.
+"""Tests for SimulationResult: field storage, normalization and shape validation."""
+
 import numpy as np
 import pytest
 from physim.core.state import SimulationResult

@@ -1,4 +1,6 @@
 # AI-assisted: test file written with Claude (Anthropic), Dec 2026.
+"""Tests for print_summary, checking the captured standard output."""
+
 import numpy as np
 import pytest
 from physim.core.config import SimulationConfig
@@ -12,23 +14,28 @@ from physim.visualization.terminal import print_summary
 class _ConstantRate(PhysicalSystem):
     """dy/dt = c. No energy, no analytical solution (both optional methods raise)."""
     def __init__(self, c):
+        """Store the constant derivative c."""
         self.c = np.asarray(c, dtype=float)
 
     @property
     def state_labels(self):
+        """Return two component labels."""
         return ["a", "b"]
 
     def derivative(self, t, y):
+        """Return c, whatever t and y are."""
         return self.c
 
 
 class _EnergyOnly(_ConstantRate):
     """Has an energy (sum of components) but still no analytical solution."""
     def energy(self, t, y):
+        """Return the sum of the state components."""
         return np.sum(y, axis=-1)
 
 
 def _run(system, y0, dt=0.1, t_end=1.0):
+    """Run Forward Euler on system from y0; return (config, result)."""
     config = SimulationConfig(t_start=0.0, t_end=t_end, dt=dt, y0=y0)
     return config, run_simulation(system, ForwardEuler(), config)
 
@@ -39,6 +46,7 @@ def _summary(system, y0, **kwargs):
 
 
 def test_header_shows_integrator_interval_and_steps(capsys):
+    """The header shows the integrator name, the interval, dt and the step count."""
     osc = HarmonicOscillator(m=1.0, k=4.0)
     config, result = _run(osc, [1.0, 0.0], dt=0.1, t_end=1.0)
     print_summary(osc, "Forward Euler", config, result)
@@ -58,6 +66,7 @@ def test_final_state_maps_labels_to_columns(capsys):
 
 
 def test_error_section_matches_independent_computation(capsys):
+    """The printed errors equal max |numerical - analytical| for each component."""
     osc = HarmonicOscillator(m=1.0, k=4.0)
     config, result = _run(osc, [1.0, 0.0], dt=0.1, t_end=1.0)
     exact = osc.analytical_solution(result.t, config.y0)
@@ -86,6 +95,9 @@ def test_energy_ratio_matches_forward_euler_closed_form(capsys):
 
 
 def test_error_and_energy_skipped_when_not_implemented(capsys):
+    """A system with no analytical solution and no energy prints only the
+    header and the final state.
+    """
     system = _ConstantRate([2.0, -1.0])
     config, result = _run(system, [1.0, 1.0], dt=0.5, t_end=1.0)
     print_summary(system, "Forward Euler", config, result)

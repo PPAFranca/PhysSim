@@ -1,3 +1,5 @@
+"""Tests for the PhysicalSystem abstract base class."""
+
 import numpy as np
 import pytest
 from physim.physics.base import PhysicalSystem
@@ -12,9 +14,11 @@ class _MinimalSystem(PhysicalSystem):
     """Implements only the abstract members, to expose the base-class defaults."""
     @property
     def state_labels(self):
+        """Return a single state label."""
         return ["y"]
 
     def derivative(self, t, y):
+        """Return dy/dt = -y."""
         return -y
 
 def test_optional_methods_raise_not_implemented():

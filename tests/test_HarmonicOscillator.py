@@ -1,3 +1,7 @@
+"""Tests for HarmonicOscillator: energy, derivative, omega, validation and the
+analytical solution.
+"""
+
 import numpy as np
 import pytest
 from physim.physics.mechanics.oscillator import HarmonicOscillator
@@ -59,6 +63,7 @@ def test_invalid_parameters_raise(m, k):
         HarmonicOscillator(m=m, k=k)
 
 def test_analytical_solution_matches_initial_condition():
+    """At t = 0 the analytical solution equals the initial condition."""
     osc = HarmonicOscillator(m=2.0, k=3.0)
     y0 = np.array([0.7, -0.4])
     states = osc.analytical_solution(np.array([0.0]), y0)

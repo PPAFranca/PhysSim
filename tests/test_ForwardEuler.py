@@ -1,4 +1,6 @@
 # AI-assisted: test file written with Claude (Anthropic), Dec 2026.
+"""Tests for the ForwardEuler integrator and the Integrator base class."""
+
 import numpy as np
 import pytest
 from physim.integrators.base import Integrator
@@ -10,13 +12,16 @@ from physim.physics.mechanics.oscillator import HarmonicOscillator
 class _ConstantRate(PhysicalSystem):
     """dy/dt = c (constant), so y(t) = y0 + c*t exactly."""
     def __init__(self, c):
+        """Store the constant derivative c."""
         self.c = np.asarray(c, dtype=float)
 
     @property
     def state_labels(self):
+        """Return two component labels."""
         return ["a", "b"]
 
     def derivative(self, t, y):
+        """Return c, whatever t and y are."""
         return self.c
 
 
@@ -27,7 +32,7 @@ def test_cannot_instantiate_abstract_integrator():
 
 
 def test_order_is_one():
-    """The Forward Euler method has a first-order local approximation."""
+    """ForwardEuler declares global order 1 (local truncation error O(dt**2))."""
     assert ForwardEuler.order == 1
 
 
@@ -69,12 +74,15 @@ def test_energy_grows_by_exact_factor_per_step():
 
 def test_global_error_scales_linearly_with_dt():
     """Halving dt should roughly halve the error at t=1 (observed order ~ 1).
-    Uses a manual loop because the simulation engine does not exist yet."""
+
+    Uses a manual stepping loop instead of run_simulation.
+    """
     osc = HarmonicOscillator(m=1.0, k=4.0)
     y0 = np.array([1.0, 0.0])
     euler = ForwardEuler()
 
     def final_error(n_steps):
+        """Return the norm of the state error at t = 1 after n_steps Euler steps."""
         dt = 1.0 / n_steps
         y = y0.copy()
         for i in range(n_steps):

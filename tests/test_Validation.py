@@ -1,4 +1,8 @@
 # AI-assisted: test file written with Claude (Anthropic), Dec 2026.
+"""Validation of Forward Euler against the analytical solution of the harmonic
+oscillator: accuracy, observed order and energy growth.
+"""
+
 import numpy as np
 import pytest
 from physim.core.config import SimulationConfig
@@ -22,12 +26,14 @@ def _max_position_error(dt):
 
 
 def test_numerical_and_analytical_shapes_match():
+    """analytical_solution returns an array shaped like the numerical result."""
     osc, config, result = _run(dt=0.01)
     exact = osc.analytical_solution(result.t, config.y0)
     assert exact.shape == result.y.shape
 
 
 def test_error_is_zero_at_initial_time():
+    """Numerical and analytical solutions both start at y0."""
     osc, config, result = _run(dt=0.01)
     exact = osc.analytical_solution(result.t, config.y0)
     np.testing.assert_allclose(result.y[0], exact[0], atol=1e-14)
@@ -47,6 +53,7 @@ def test_observed_order_is_one():
 
 
 def test_error_decreases_as_dt_decreases():
+    """The maximum position error shrinks as dt is halved (0.02, 0.01, 0.005)."""
     errors = [_max_position_error(dt) for dt in (0.02, 0.01, 0.005)]
     assert errors[0] > errors[1] > errors[2]
 
