@@ -37,7 +37,7 @@ def print_summary(system: PhysicalSystem, integrator_name: str,
         print(f"  {label}: {value:.6f}")
 
     try:
-        exact = system.analytical_solution(result.t, config.y0)
+        exact = system.analytical_solution(result.t - config.t_start, config.y0)
     except NotImplementedError:
         pass
     else:

@@ -7,6 +7,9 @@ from physim.physics.base import PhysicalSystem
 from physim.core.config import SimulationConfig
 from physim.core.state import SimulationResult
 
+
+MAX_STEPS = 10000000  # sanity check to avoid infinite loops and MemoryErrorsin case of bad config
+
 def run_simulation(system: PhysicalSystem, integrator: Integrator, config: SimulationConfig) -> SimulationResult:
     """Integrate a physical system over the interval described by config.
 
@@ -37,6 +40,8 @@ def run_simulation(system: PhysicalSystem, integrator: Integrator, config: Simul
 
     ratio = (config.t_end - config.t_start) / config.dt
     n = round(ratio)
+    if n > MAX_STEPS:
+        raise ValueError(f"Too many steps: {n} = t/dt > {MAX_STEPS}")
     if not math.isclose(ratio, n, rel_tol=1e-9):
         raise ValueError("Simulation time steps do not align with the specified time step size")
 

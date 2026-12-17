@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 import numpy as np
 
-@dataclass
+@dataclass(eq=False)
 class SimulationConfig:
     """Time interval, step size and initial state of one simulation run.
 
@@ -33,10 +33,10 @@ class SimulationConfig:
         Raises:
             ValueError: If t_start >= t_end, dt <= 0, or y0 is not one-dimensional.
         """
-        if self.t_start >= self.t_end:
+        if self.t_start >= self.t_end or not np.isfinite(self.t_start) or not np.isfinite(self.t_end):
             raise ValueError("t_start must be less than t_end")
-        if self.dt <= 0:
+        if self.dt <= 0 or not np.isfinite(self.dt):
             raise ValueError("dt must be a positive number")
         self.y0 = np.asarray(self.y0, dtype=float)
-        if self.y0.ndim != 1:
-            raise ValueError("y0 must be a 1D array")
+        if self.y0.ndim != 1 or not np.isfinite(self.y0).all():
+            raise ValueError("y0 must be a 1D array with finite values")

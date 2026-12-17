@@ -32,7 +32,7 @@ class HarmonicOscillator(PhysicalSystem):
         Raises:
             ValueError: If m <= 0 or k <= 0.
         """
-        if m <= 0 or k <= 0:
+        if not (m > 0 and k > 0) or not (np.isfinite(m) and np.isfinite(k)):
             raise ValueError("Mass and spring constant must be positive.")
         self.mass = m
         self.spring_constant = k

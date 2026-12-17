@@ -21,13 +21,16 @@ def main() -> None:
 
     Each iteration shows the entries of OPTIONS and calls the selected handler.
     """
-    while True:
-        choice = choose(OPTIONS, "Select an option:", "Quit")
+    try:
+        while True:
+            choice = choose(OPTIONS, "Select an option:", "Quit")
 
-        if choice is None:
-            break
+            if choice is None:
+                break
 
-        OPTIONS[choice]()
+            OPTIONS[choice]()
+    except (EOFError, KeyboardInterrupt):
+        print("\nExiting.")
 
 
 def choose(options: dict, title: str, zero_label: str = "Back"):

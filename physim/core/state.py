@@ -3,7 +3,7 @@
 import numpy as np
 from dataclasses import dataclass
 
-@dataclass
+@dataclass(eq=False)
 class SimulationResult:
     """Time points and state values produced by a simulation.
 

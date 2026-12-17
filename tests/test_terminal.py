@@ -2,7 +2,6 @@
 """Tests for print_summary, checking the captured standard output."""
 
 import numpy as np
-import pytest
 from physim.core.config import SimulationConfig
 from physim.core.simulation import run_simulation
 from physim.integrators.euler import ForwardEuler
@@ -38,11 +37,6 @@ def _run(system, y0, dt=0.1, t_end=1.0):
     """Run Forward Euler on system from y0; return (config, result)."""
     config = SimulationConfig(t_start=0.0, t_end=t_end, dt=dt, y0=y0)
     return config, run_simulation(system, ForwardEuler(), config)
-
-
-def _summary(system, y0, **kwargs):
-    """Not a fixture: returns (config, result); caller prints and captures."""
-    return _run(system, y0, **kwargs)
 
 
 def test_header_shows_integrator_interval_and_steps(capsys):
