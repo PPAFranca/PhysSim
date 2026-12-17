@@ -1,7 +1,7 @@
 """Container for the output of a simulation run."""
 
-import numpy as np
 from dataclasses import dataclass
+import numpy as np
 
 @dataclass(eq=False)
 class SimulationResult:
