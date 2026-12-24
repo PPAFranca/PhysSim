@@ -11,8 +11,10 @@ without changing the control flow. Each SYSTEMS entry has a "factory"
 
 import os
 import math
+import numpy as np
 import questionary
 
+from typing import TypedDict, Callable, Any
 from physim.physics.mechanics.oscillator import HarmonicOscillator
 from physim.integrators.euler import ForwardEuler
 from physim.core.config import SimulationConfig
@@ -24,6 +26,11 @@ from physim.core.state import SimulationResult
 DEFAULT_DIR = "results"
 DEFAULT_NAME = "results.csv"
 
+
+class SystemInfo(TypedDict):
+    factory: Callable[..., Any]
+    params: list[tuple[str, str, float]]
+    initial_state: list[tuple[str, str, float]]
 def main() -> None:
     """Run the main menu until the user chooses Quit (0).
 
@@ -41,7 +48,7 @@ def main() -> None:
         print("\nExiting.")
 
 
-def choose(options: dict, title: str, zero_label: str = "Back"):
+def choose(options: dict[str, Any], title: str, zero_label: str = "Back"):
     """Ask the user to choose one of the options.
 
     Returns:
@@ -129,7 +136,7 @@ def run_simulation_menu() -> None:
                 t_start=t_start,
                 t_end=t_end,
                 dt=dt,
-                y0=y0
+                y0=np.asarray(y0, dtype=float)
             )
             result = run_simulation(system, integrator, config)
 
@@ -216,7 +223,7 @@ OPTIONS = {
     "Run simulation": run_simulation_menu,
 }
 
-SYSTEMS = {
+SYSTEMS: dict[str, SystemInfo] = {
     "Harmonic oscillator": {
         "factory": HarmonicOscillator,
         "params": [
