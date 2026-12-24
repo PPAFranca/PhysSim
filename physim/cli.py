@@ -9,12 +9,20 @@ without changing the control flow. Each SYSTEMS entry has a "factory"
 (name, prompt, default). The entry point is main().
 """
 
+import os
 import math
+import questionary
+
 from physim.physics.mechanics.oscillator import HarmonicOscillator
 from physim.integrators.euler import ForwardEuler
 from physim.core.config import SimulationConfig
 from physim.core.simulation import run_simulation
 from physim.visualization.terminal import print_summary
+from physim.storage.csv_writer import write_results_to_csv
+from physim.core.state import SimulationResult
+
+DEFAULT_DIR = "results"
+DEFAULT_NAME = "results.csv"
 
 def main() -> None:
     """Run the main menu until the user chooses Quit (0).
@@ -34,125 +42,175 @@ def main() -> None:
 
 
 def choose(options: dict, title: str, zero_label: str = "Back"):
-    """Show a numbered menu and return the key the user picked.
-
-    Prints title, then the options numbered 1..len(options) in dictionary order,
-    then option 0 labelled zero_label. Asks again until the answer is a valid
-    choice.
-
-    Args:
-        options: Mapping whose keys are the labels shown to the user. The values
-            are not used.
-        title: Heading printed above the menu.
-        zero_label: Label of option 0 ("Back" by default; the main menu uses
-            "Quit").
+    """Ask the user to choose one of the options.
 
     Returns:
-        The selected key of options, or None if the user chose 0.
+        The selected option's key, or None if the user chooses Back.
     """
+    choices = list(options.keys()) + [zero_label]
+    answer = questionary.select(title, choices).unsafe_ask()
 
-    keys = list(options.keys())
+    if answer == zero_label:
+        return None
 
-    print(f"\n{title}")
-
-    while True:
-        for i, key in enumerate(keys, start=1):
-            print(f"{i}) {key}")
-
-        print(f"0) {zero_label}")
-
-        raw = input("> ").strip()
-
-        try:
-            index = int(raw)
-        except ValueError:
-            print("Please enter a number.")
-            continue
-
-        if index == 0:
-            return None
-
-        if 1 <= index <= len(keys):
-            return keys[index - 1]
-
-        print("Invalid choice.")
+    return answer
 
 
 def ask_float(prompt: str, default: float) -> float:
-    """Ask for a finite number; an empty answer returns the default.
+    """Ask for a finite float using an interactive text prompt.
 
-    The prompt is shown as "<prompt> [<default>]: ". Asks again if the answer
-    cannot be parsed as a float or is not finite (nan, inf). The sign of the
-    value is not checked.
+    An empty answer returns the default. Invalid or non-finite values
+    (nan, inf) trigger a validation error.
 
     Args:
         prompt: Text describing the requested value, including its unit.
-        default: Value returned when the user just presses Enter.
+        default: Value returned when the user submits an empty answer.
 
     Returns:
         float: The entered value, or default.
     """
-    while True:
-        raw = input(f"{prompt}, default: [{default}]: ").strip()
-
-        if raw == "":
-            return default
+    def validate(value: str) -> bool | str:
+        if value.strip() == "":
+            return True
 
         try:
-            value = float(raw)
+            number = float(value)
         except ValueError:
-            print("Please enter a number.")
-            continue
+            return "Please enter a number."
 
-        if not math.isfinite(value):
-            print("Please enter a finite number.")
-            continue
+        if not math.isfinite(number):
+            return "Please enter a finite number."
 
-        return value
+        return True
+
+    raw = questionary.text(
+        prompt,
+        instruction=f"(default: {default}):",
+        validate=validate,
+    ).ask()
+
+    if raw is None:
+        raise KeyboardInterrupt
+
+    return default if raw.strip() == "" else float(raw)
 
 
 def run_simulation_menu() -> None:
-    """Configure and run one simulation interactively, then print its summary.
 
-    Asks for a system (from SYSTEMS) and its parameters, an integrator (from
-    INTEGRATORS), the initial state, t0, the end time and dt. Choosing 0 at
-    either menu returns without running anything. Otherwise it builds the system,
-    integrator and SimulationConfig, calls run_simulation and then print_summary.
+    while True:
+        system_name = choose(SYSTEMS, "Select a system to simulate:")
+        if system_name is None:
+            return
 
-    A ValueError raised while building or running the simulation (non-positive
-    parameters, an invalid time interval, a step size that does not divide the
-    interval) is reported as "Invalid input: ..." and no summary is printed.
+        system_info = SYSTEMS[system_name]
+
+        parameters = {
+            name: ask_float(label, default)
+            for name, label, default in system_info["params"]
+        }
+
+        integrator_name = choose(INTEGRATORS, "Select an integrator:")
+        if integrator_name is None:
+            continue  # Return to system selection
+
+        y0 = [
+            ask_float(label, default)
+            for _, label, default in system_info["initial_state"]
+        ]
+
+        t_start = ask_float("Start time t0 (s)", 0.0)
+        t_end = ask_float("End time (s)", 10.0)
+        dt = ask_float("Time step dt (s)", 0.01)
+
+        try:
+            system = system_info["factory"](**parameters)
+            integrator = INTEGRATORS[integrator_name]()
+            config = SimulationConfig(
+                t_start=t_start,
+                t_end=t_end,
+                dt=dt,
+                y0=y0
+            )
+            result = run_simulation(system, integrator, config)
+
+        except ValueError as error:
+            print(f"\nInvalid input: {error}")
+            return
+
+        print_summary(system, integrator_name, config, result)
+        save_results_menu(result)
+        return
+
+
+def ask_confirm(prompt: str, default: bool = False) -> bool:
+    """Ask the user a yes/no question.
+
+    Args:
+        prompt: Question displayed to the user.
+        default: Default answer if the user presses Enter.
+
+    Returns:
+        bool: True for yes, False for no.
     """
-    system_name = choose(SYSTEMS, "Select a system to simulate:")
-    if system_name is None:
+    return questionary.confirm(prompt, default=default).unsafe_ask()
+
+
+def ask_text(prompt: str, default: str) -> str:
+    """Ask the user for non-blank text.
+
+    Args:
+        prompt: Description of the requested text.
+        default: Initial text displayed in the input field.
+
+    Returns:
+        str: The entered text.
+    """
+    def validate(value: str) -> bool | str:
+        if value.strip() == "":
+            return "Please enter a non-blank value."
+        return True
+
+    answer = questionary.text(
+        prompt,
+        default=default,
+        validate=validate,
+    ).unsafe_ask()
+
+    return answer.strip()
+
+
+def save_results_menu(result: SimulationResult) -> None:
+    """Ask whether to save simulation results to a CSV file.
+
+    The user can specify the output directory and filename.
+    Missing directories are created automatically.
+
+    Args:
+        result: SimulationResult containing the simulation data.
+    """
+    if not ask_confirm("Save results to CSV?"):
         return
-    system_info = SYSTEMS[system_name]
 
-    parameters = {
-        name: ask_float(label, default)
-        for name, label, default in system_info["params"]
-    }
+    directory = ask_text("Directory", DEFAULT_DIR)
+    filename = ask_text("Filename", DEFAULT_NAME)
 
-    integrator_name = choose(INTEGRATORS, "Select an integrator:")
-    if integrator_name is None:
-        return
+    path = os.path.join(directory, filename)
 
-    y0 = [ask_float(label, default) for _, label, default in system_info["initial_state"]]
-    t_start = ask_float("Start time t0 (s)", 0.0)
-    t_end = ask_float("End time (s)", 10.0)
-    dt = ask_float("Time step dt (s)", 0.01)
+    # Avoid silently overwriting an existing file.
+    if os.path.exists(path):
+        if not ask_confirm(f"{path} already exists. Overwrite?"):
+            print("Save cancelled.")
+            return
 
     try:
-        system = system_info["factory"](**parameters)
-        integrator = INTEGRATORS[integrator_name]()
-        config = SimulationConfig(t_start=t_start, t_end=t_end, dt=dt, y0=y0)
-        result = run_simulation(system, integrator, config)
-    except ValueError as error:
-        print(f"\nInvalid input: {error}")
+        os.makedirs(directory, exist_ok=True)
+        write_results_to_csv(result, path)
+
+    except OSError as error:
+        print(f"Could not save: {error}")
         return
 
-    print_summary(system, integrator_name, config, result)
-
+    print(f"Saved to {path}")
 
 OPTIONS = {
     "Run simulation": run_simulation_menu,

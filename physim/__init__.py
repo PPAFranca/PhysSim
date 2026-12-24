@@ -5,6 +5,7 @@ Subpackages with code at present:
     physics: the abstract physical-system interface and concrete models.
     integrators: the abstract integrator interface and concrete methods.
     visualization: terminal presentation of results.
+    storage: reading and writing simulation results to CSV files.
 
 The analysis, benchmarking and storage subpackages exist but are still empty.
 """
