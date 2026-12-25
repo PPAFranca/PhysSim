@@ -4,21 +4,20 @@ Provides functionality for importing CSV files and reconstructing
 SimulationResult objects containing time points and labeled state variables.
 """
 
-import os
 import pandas as pd
 from physim.core.state import SimulationResult
 
-def read_results_from_csv(filename: str | os.PathLike) -> SimulationResult:
+def read_results_from_csv(filepath: str) -> SimulationResult:
     """Read simulation results from a CSV file.
 
     Args:
-        filename: Name of the CSV file to read.
+        filepath: Path to the CSV file to read.
 
     Returns:
         SimulationResult object containing time points, state values, and state labels.
     """
     # Read the CSV file into a DataFrame
-    df = pd.read_csv(filename)
+    df = pd.read_csv(filepath)
 
     if "time" not in df.columns:
         raise ValueError("CSV must contain a 'time' column")
