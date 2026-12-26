@@ -12,8 +12,10 @@ without changing the control flow. Each SYSTEMS entry has a "factory"
 import os
 import math
 import numpy as np
+import matplotlib.pyplot as plt
 import questionary
 
+from physim.physics.base import PhysicalSystem
 from typing import TypedDict, Callable, Any
 from physim.physics.mechanics.oscillator import HarmonicOscillator
 from physim.integrators.euler import ForwardEuler
@@ -22,6 +24,8 @@ from physim.core.simulation import run_simulation
 from physim.visualization.terminal import print_summary
 from physim.storage.csv_writer import write_results_to_csv
 from physim.core.state import SimulationResult
+from physim.physics.mechanics import *
+from physim.visualization.plots import plot_time_series, plot_phase_space
 
 DEFAULT_DIR = "results"
 DEFAULT_NAME = "results.csv"
@@ -146,6 +150,7 @@ def run_simulation_menu() -> None:
 
         print_summary(system, integrator_name, config, result)
         save_results_menu(result)
+        show_plot(system, config, result)
         return
 
 
@@ -203,7 +208,7 @@ def save_results_menu(result: SimulationResult) -> None:
 
     path = os.path.join(directory, filename)
 
-    # Avoid silently overwriting an existing file.
+    # Avoid silently overwriting an existing file. AI contribution.
     if os.path.exists(path):
         if not ask_confirm(f"{path} already exists. Overwrite?"):
             print("Save cancelled.")
@@ -218,6 +223,25 @@ def save_results_menu(result: SimulationResult) -> None:
         return
 
     print(f"Saved to {path}")
+
+
+def show_plot(system: PhysicalSystem, config: SimulationConfig, result: SimulationResult) -> None:
+    """Plot the simulation results in a new window.
+
+    Args:
+        result: SimulationResult containing the simulation data.
+    """
+    if not ask_confirm("Show plots?"):
+        return
+    
+    try:
+        exact = system.analytical_solution(result.t - config.t_start, config.y0)
+    except NotImplementedError:
+        pass
+
+    plot_time_series(result, exact if 'exact' in locals() else None)
+    plot_phase_space(result, exact if 'exact' in locals() else None)
+    plt.show(block=True)
 
 OPTIONS = {
     "Run simulation": run_simulation_menu,

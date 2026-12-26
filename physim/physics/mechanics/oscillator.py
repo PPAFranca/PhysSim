@@ -64,7 +64,7 @@ class HarmonicOscillator(PhysicalSystem):
         acceleration = -self.spring_constant / self.mass * position
         return np.array([velocity, acceleration])
 
-    def energy(self, t, y: np.ndarray) -> float | np.ndarray:
+    def energy(self, t: float, y: np.ndarray) -> float:
         """Return the mechanical energy E = m v**2 / 2 + k x**2 / 2.
 
         Args:
@@ -74,13 +74,17 @@ class HarmonicOscillator(PhysicalSystem):
 
         Returns:
             float | np.ndarray: A scalar for a single state, an array of shape (N,)
-            for a stack of states.
+            for a stack of states. The union is documented at runtime because the
+            base class currently declares this method as returning a scalar.
         """
         position = y[..., 0]
         velocity = y[..., 1]
         kinetic_energy = 0.5 * self.mass * velocity**2
         potential_energy = 0.5 * self.spring_constant * position**2
-        return kinetic_energy + potential_energy
+        energy = kinetic_energy + potential_energy
+        # Preserve stack support without narrowing the return contract used by
+        # PhysicalSystem; NumPy arrays are returned unchanged for trajectory data.
+        return energy  # type: ignore[return-value]
 
     def analytical_solution(self, t: np.ndarray, y0: np.ndarray) -> np.ndarray:
         """Return the exact solution for the initial state y0 given at t = 0.
