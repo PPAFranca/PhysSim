@@ -11,12 +11,13 @@ without changing the control flow. Each SYSTEMS entry has a "factory"
 
 import os
 import math
+from typing import TypedDict, Callable, Any
+
 import numpy as np
 import matplotlib.pyplot as plt
 import questionary
 
 from physim.physics.base import PhysicalSystem
-from typing import TypedDict, Callable, Any
 from physim.physics.mechanics.oscillator import HarmonicOscillator
 from physim.integrators.euler import ForwardEuler
 from physim.core.config import SimulationConfig
@@ -24,7 +25,6 @@ from physim.core.simulation import run_simulation
 from physim.visualization.terminal import print_summary
 from physim.storage.csv_writer import write_results_to_csv
 from physim.core.state import SimulationResult
-from physim.physics.mechanics import *
 from physim.visualization.plots import plot_time_series, plot_phase_space
 
 DEFAULT_DIR = "results"
@@ -32,6 +32,8 @@ DEFAULT_NAME = "results.csv"
 
 
 class SystemInfo(TypedDict):
+    """Describe a physical system available in the CLI."""
+
     factory: Callable[..., Any]
     params: list[tuple[str, str, float]]
     initial_state: list[tuple[str, str, float]]
@@ -107,6 +109,7 @@ def ask_float(prompt: str, default: float) -> float:
 
 
 def run_simulation_menu() -> None:
+    """Run the interactive simulation configuration and execution menu."""
 
     while True:
         system_name = choose(SYSTEMS, "Select a system to simulate:")
@@ -229,18 +232,22 @@ def show_plot(system: PhysicalSystem, config: SimulationConfig, result: Simulati
     """Plot the simulation results in a new window.
 
     Args:
+        system: Physical system being simulated.
+        config: Configuration used for the simulation.
         result: SimulationResult containing the simulation data.
     """
     if not ask_confirm("Show plots?"):
         return
-    
+
+    exact = None
+
     try:
         exact = system.analytical_solution(result.t - config.t_start, config.y0)
     except NotImplementedError:
         pass
 
-    plot_time_series(result, exact if 'exact' in locals() else None)
-    plot_phase_space(result, exact if 'exact' in locals() else None)
+    plot_time_series(result, exact)
+    plot_phase_space(result, exact)
     plt.show(block=True)
 
 OPTIONS = {
