@@ -5,7 +5,8 @@ import numpy as np
 from physim.core.config import SimulationConfig
 from physim.core.state import SimulationResult
 from physim.physics.base import PhysicalSystem
-
+from physim.analysis.errors import print_errors
+from physim.analysis.energy import print_energy_drift
 
 def print_summary(system: PhysicalSystem, integrator_name: str,
                   config: SimulationConfig, result: SimulationResult) -> None:
@@ -41,15 +42,10 @@ def print_summary(system: PhysicalSystem, integrator_name: str,
     except NotImplementedError:
         pass
     else:
-        errors = np.max(np.abs(result.y - exact), axis=0)
-        print("Maximum absolute error vs analytical solution:")
-        for label, error in zip(result.state_labels, errors):
-            print(f"  {label}: {error:.6f}")
+        print_errors(result, exact)
 
     try:
-        energy = np.array([system.energy(ti, yi) for ti, yi in zip(result.t, result.y)])
+        print_energy_drift(system, result)
     except NotImplementedError:
         pass
-    else:
-        if energy[0] != 0:
-            print(f"Energy ratio E_final / E_initial: {energy[-1] / energy[0]:.6f}")
+
