@@ -30,6 +30,7 @@ def print_summary(system: PhysicalSystem, integrator_name: str,
         result: The simulation output.
     """
     n_steps = len(result.t) - 1
+    print(f"\nSystem: {type(system).__name__}")
     print(f"\nIntegrator: {integrator_name}")
     print(f"Interval: [{config.t_start}, {config.t_end}], dt = {config.dt}, steps = {n_steps}")
 

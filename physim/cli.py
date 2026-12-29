@@ -10,7 +10,9 @@ without changing the control flow. Each SYSTEMS entry has a "factory"
 """
 
 import os
+import re
 import math
+from datetime import datetime
 from typing import TypedDict, Callable, Any
 
 import numpy as np
@@ -37,6 +39,7 @@ class SystemInfo(TypedDict):
     factory: Callable[..., Any]
     params: list[tuple[str, str, float]]
     initial_state: list[tuple[str, str, float]]
+
 def main() -> None:
     """Run the main menu until the user chooses Quit (0).
 
@@ -151,8 +154,13 @@ def run_simulation_menu() -> None:
             print(f"\nInvalid input: {error}")
             return
 
+        default_filename = build_default_csv_name(
+            system_name=type(system).__name__,
+            integrator_name=integrator_name,
+            parameters=parameters,
+        )
         print_summary(system, integrator_name, config, result)
-        save_results_menu(result)
+        save_results_menu(result, default_filename)
         show_plot(system, config, result)
         return
 
@@ -194,7 +202,7 @@ def ask_text(prompt: str, default: str) -> str:
     return answer.strip()
 
 
-def save_results_menu(result: SimulationResult) -> None:
+def save_results_menu(result: SimulationResult, default_filename: str = DEFAULT_NAME) -> None:
     """Ask whether to save simulation results to a CSV file.
 
     The user can specify the output directory and filename.
@@ -202,12 +210,15 @@ def save_results_menu(result: SimulationResult) -> None:
 
     Args:
         result: SimulationResult containing the simulation data.
+        default_filename: The default filename for the CSV file.
     """
     if not ask_confirm("Save results to CSV?"):
         return
 
+
+
     directory = ask_text("Directory", DEFAULT_DIR)
-    filename = ask_text("Filename", DEFAULT_NAME)
+    filename = ask_text("Filename", default_filename)
 
     path = os.path.join(directory, filename)
 
@@ -249,6 +260,33 @@ def show_plot(system: PhysicalSystem, config: SimulationConfig, result: Simulati
     plot_time_series(result, exact)
     plot_phase_space(result, exact)
     plt.show(block=True)
+
+# _slugify is AI implemented.
+def _slugify(value: str) -> str:
+    """Convert text into a filesystem-safe lowercase token."""
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", value.strip().lower())
+    cleaned = re.sub(r"_+", "_", cleaned).strip("_")
+    return cleaned or "item"
+
+
+def build_default_csv_name(
+    system_name: str,
+    integrator_name: str,
+    parameters: dict[str, float] | None = None,
+    timestamp: datetime | None = None,
+) -> str:
+    """Build a default CSV filename with timestamp, system, integrator, and params."""
+    stamp = (timestamp or datetime.now()).strftime("%Y%m%d_%H%M%S")
+    parts = [stamp, _slugify(system_name), _slugify(integrator_name)]
+
+    if parameters:
+        param_tokens = [
+            f"{_slugify(key)}-{_slugify(f'{val:g}')}"
+            for key, val in parameters.items()
+        ]
+        parts.append("_".join(param_tokens))
+
+    return f"{'_'.join(parts)}.csv"
 
 OPTIONS = {
     "Run simulation": run_simulation_menu,
