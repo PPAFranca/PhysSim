@@ -13,14 +13,3 @@ def compute_error(result: SimulationResult, exact: np.ndarray = None) -> dict:
         "rms": np.sqrt(np.mean(difference**2, axis=0))
     }
 
-def print_errors(result: SimulationResult, exact: np.ndarray) -> None:
-    """Print error metrics for each state variable."""
-    errors = compute_error(result, exact)
-
-    print("Error metrics vs analytical solution:")
-
-    for i, label in enumerate(result.state_labels):
-        print(f"  {label}:")
-        print(f"    Maximum absolute error: {errors['maximum'][i]:.6f}")
-        print(f"    Mean absolute error:    {errors['mean'][i]:.6f}")
-        print(f"    RMS absolute error:     {errors['rms'][i]:.6f}")

@@ -110,37 +110,46 @@ def ask_float(prompt: str, default: float) -> float:
 
     return default if raw.strip() == "" else float(raw)
 
+def system_information() -> SystemInfo | None:
+    system_name = choose(SYSTEMS, "Select a system to simulate:")
+    if system_name is None:
+        return None
+    return SYSTEMS[system_name]
+
+
+def parameters(system_info: SystemInfo) -> dict[str, float]:
+    return {
+        name: ask_float(label, default)
+        for name, label, default in system_info["params"]
+    }
+
+def initial_state(system_info: SystemInfo) -> list[float]:
+    return [
+        ask_float(label, default)
+        for _, label, default in system_info["initial_state"]
+    ]
 
 def run_simulation_menu() -> None:
     """Run the interactive simulation configuration and execution menu."""
 
     while True:
-        system_name = choose(SYSTEMS, "Select a system to simulate:")
-        if system_name is None:
+        system_info = system_information()
+        if system_info is None:
             return
-
-        system_info = SYSTEMS[system_name]
-
-        parameters = {
-            name: ask_float(label, default)
-            for name, label, default in system_info["params"]
-        }
+        params = parameters(system_info)
 
         integrator_name = choose(INTEGRATORS, "Select an integrator:")
         if integrator_name is None:
             continue  # Return to system selection
 
-        y0 = [
-            ask_float(label, default)
-            for _, label, default in system_info["initial_state"]
-        ]
+        y0 = initial_state(system_info)
 
         t_start = ask_float("Start time t0 (s)", 0.0)
         t_end = ask_float("End time (s)", 10.0)
         dt = ask_float("Time step dt (s)", 0.01)
 
         try:
-            system = system_info["factory"](**parameters)
+            system = system_info["factory"](**params)
             integrator = INTEGRATORS[integrator_name]()
             config = SimulationConfig(
                 t_start=t_start,
@@ -152,12 +161,12 @@ def run_simulation_menu() -> None:
 
         except ValueError as error:
             print(f"\nInvalid input: {error}")
-            return
+            continue
 
         default_filename = build_default_csv_name(
             system_name=type(system).__name__,
             integrator_name=integrator_name,
-            parameters=parameters,
+            params=params,
         )
         print_summary(system, integrator_name, config, result)
         save_results_menu(result, default_filename)
@@ -272,17 +281,17 @@ def _slugify(value: str) -> str:
 def build_default_csv_name(
     system_name: str,
     integrator_name: str,
-    parameters: dict[str, float] | None = None,
+    params: dict[str, float] | None = None,
     timestamp: datetime | None = None,
 ) -> str:
     """Build a default CSV filename with timestamp, system, integrator, and params."""
     stamp = (timestamp or datetime.now()).strftime("%Y%m%d_%H%M%S")
     parts = [stamp, _slugify(system_name), _slugify(integrator_name)]
 
-    if parameters:
+    if params:
         param_tokens = [
             f"{_slugify(key)}-{_slugify(f'{val:g}')}"
-            for key, val in parameters.items()
+            for key, val in params.items()
         ]
         parts.append("_".join(param_tokens))
 

@@ -5,8 +5,8 @@ import numpy as np
 from physim.core.config import SimulationConfig
 from physim.core.state import SimulationResult
 from physim.physics.base import PhysicalSystem
-from physim.analysis.errors import print_errors
-from physim.analysis.energy import print_energy_drift
+from physim.analysis.errors import compute_error
+from physim.analysis.energy import compute_energy_drift
 
 def print_summary(system: PhysicalSystem, integrator_name: str,
                   config: SimulationConfig, result: SimulationResult) -> None:
@@ -33,8 +33,8 @@ def print_summary(system: PhysicalSystem, integrator_name: str,
     print(f"\nSystem: {type(system).__name__}")
     print(f"\nIntegrator: {integrator_name}")
     print(f"Interval: [{config.t_start}, {config.t_end}], dt = {config.dt}, steps = {n_steps}")
-
     print("Final state:")
+
     for label, value in zip(result.state_labels, result.y[-1]):
         print(f"  {label}: {value:.6f}")
 
@@ -47,6 +47,27 @@ def print_summary(system: PhysicalSystem, integrator_name: str,
 
     try:
         print_energy_drift(system, result)
-    except NotImplementedError:
+    except (NotImplementedError, ValueError):
         pass
 
+
+def print_errors(result: SimulationResult, exact: np.ndarray) -> None:
+    """Print error metrics for each state variable."""
+    errors = compute_error(result, exact)
+
+    print("Error metrics vs analytical solution:")
+
+    for i, label in enumerate(result.state_labels):
+        print(f"  {label}:")
+        print(f"    Maximum absolute error: {errors['maximum'][i]:.6f}")
+        print(f"    Mean absolute error:    {errors['mean'][i]:.6f}")
+        print(f"    RMS absolute error:     {errors['rms'][i]:.6f}")
+
+
+def print_energy_drift(system: PhysicalSystem, result: SimulationResult) -> None:
+    """Print the maximum relativeenergy drift of a simulation result."""
+    try:
+        drift = compute_energy_drift(system, result)
+        print(f"Maximum relative energy drift: {drift:.6f}")
+    except (NotImplementedError, ValueError) as e:
+        print(f"Error computing energy drift: {e}")
