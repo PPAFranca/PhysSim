@@ -15,13 +15,14 @@ def print_summary(system: PhysicalSystem, integrator_name: str,
     The output has up to four parts:
         1. Integrator name, interval, dt and number of steps.
         2. The final state, one line per state label.
-        3. The maximum absolute error of each component against
+        3. The maximum, mean and RMS absolute error of each component against
            system.analytical_solution, if the system provides one.
-        4. The ratio E_final / E_initial computed from system.energy, if the
-           system provides an energy and E_initial is not zero.
+        4. The maximum relative energy drift, if the system provides an energy
+           and its initial value is not zero.
 
-    Parts 3 and 4 are skipped when the system raises NotImplementedError for
-    them. Numbers are printed with six decimals.
+    Parts 3 and 4 are skipped when they are not available. The final state is
+    printed with six decimals; errors and drift use scientific notation so
+    that small values do not show as zero.
 
     Args:
         system: The simulated system.
@@ -59,15 +60,15 @@ def print_errors(result: SimulationResult, exact: np.ndarray) -> None:
 
     for i, label in enumerate(result.state_labels):
         print(f"  {label}:")
-        print(f"    Maximum absolute error: {errors['maximum'][i]:.6f}")
-        print(f"    Mean absolute error:    {errors['mean'][i]:.6f}")
-        print(f"    RMS absolute error:     {errors['rms'][i]:.6f}")
+        print(f"    Maximum absolute error: {errors['maximum'][i]:.6e}")
+        print(f"    Mean absolute error:    {errors['mean'][i]:.6e}")
+        print(f"    RMS absolute error:     {errors['rms'][i]:.6e}")
 
 
 def print_energy_drift(system: PhysicalSystem, result: SimulationResult) -> None:
-    """Print the maximum relativeenergy drift of a simulation result."""
-    try:
-        drift = compute_energy_drift(system, result)
-        print(f"Maximum relative energy drift: {drift:.6f}")
-    except (NotImplementedError, ValueError) as e:
-        print(f"Error computing energy drift: {e}")
+    """Print the maximum relative energy drift of a simulation result.
+
+    Exceptions from compute_energy_drift are passed to the caller.
+    """
+    drift = compute_energy_drift(system, result)
+    print(f"Maximum relative energy drift: {drift:.6e}")

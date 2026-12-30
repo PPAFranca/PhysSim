@@ -378,12 +378,17 @@ def test_back_at_integrator_choice_returns_to_system_choice(ui, summary_calls):
     {"t_end": "1", "dt": "0.3"},       # dt must divide the interval
 ])
 def test_invalid_values_are_reported(ui, summary_calls, capsys, overrides):
-    """No summary, save or plot question after invalid input."""
-    ui.answers = _script(**overrides)[:-2]     # no answers for "save" and "plot"
+    """Invalid input is reported and the menu returns to system selection.
+
+    AI-assisted: updated with Claude (Anthropic), Dec 2026.
+    """
+    # no answers for "save" and "plot"; "Back" leaves the system menu
+    ui.answers = _script(**overrides)[:-2] + ["Back"]
     cli.run_simulation_menu()
  
     assert summary_calls == []
     assert "invalid input" in capsys.readouterr().out.lower()
+    assert ui.answers == []
  
  
 # ---------- show_plot ----------

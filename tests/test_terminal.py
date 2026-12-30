@@ -70,22 +70,22 @@ def test_error_section_matches_independent_computation(capsys):
     print_summary(osc, "Forward Euler", config, result)
     out = capsys.readouterr().out
 
-    assert "Maximum absolute error vs analytical solution:" in out
-    error_section = out.split("Maximum absolute error vs analytical solution:")[1]
-    assert f"position: {err_x:.6f}" in error_section
-    assert f"velocity: {err_v:.6f}" in error_section
+    assert "Error metrics vs analytical solution:" in out
+    position, velocity = out.split("  position:\n")[1].split("  velocity:\n")
+    assert f"Maximum absolute error: {err_x:.6e}" in position
+    assert f"Maximum absolute error: {err_v:.6e}" in velocity
 
 
-def test_energy_ratio_matches_forward_euler_closed_form(capsys):
-    """E_n / E_0 = (1 + omega^2 dt^2)^n for Forward Euler on the oscillator."""
+def test_energy_drift_matches_forward_euler_closed_form(capsys):
+    """Energy only grows, so max drift = (1 + omega^2 dt^2)^n - 1."""
     osc = HarmonicOscillator(m=1.0, k=4.0)
     dt, n = 0.1, 10
     config, result = _run(osc, [1.0, 0.0], dt=dt, t_end=dt * n)
-    expected = (1 + osc.omega**2 * dt**2) ** n
+    expected = (1 + osc.omega**2 * dt**2) ** n - 1
 
     print_summary(osc, "Forward Euler", config, result)
     out = capsys.readouterr().out
-    assert f"Energy ratio E_final / E_initial: {expected:.6f}" in out
+    assert f"Maximum relative energy drift: {expected:.6e}" in out
 
 
 def test_error_and_energy_skipped_when_not_implemented(capsys):
@@ -97,24 +97,24 @@ def test_error_and_energy_skipped_when_not_implemented(capsys):
     print_summary(system, "Forward Euler", config, result)
     out = capsys.readouterr().out
     assert "Final state:" in out
-    assert "Maximum absolute error" not in out
-    assert "Energy ratio" not in out
+    assert "Error metrics" not in out
+    assert "energy drift" not in out
 
 
 def test_energy_still_printed_without_analytical_solution(capsys):
-    """The two optional sections are independent. E: 2 -> 3, ratio 1.5."""
+    """The two optional sections are independent. E: 2 -> 3, drift 0.5."""
     system = _EnergyOnly([2.0, -1.0])
     config, result = _run(system, [1.0, 1.0], dt=0.5, t_end=1.0)
     print_summary(system, "Forward Euler", config, result)
     out = capsys.readouterr().out
-    assert "Maximum absolute error" not in out
-    assert "Energy ratio E_final / E_initial: 1.500000" in out
+    assert "Error metrics" not in out
+    assert "Maximum relative energy drift: 5.000000e-01" in out
 
 
 def test_zero_initial_energy_does_not_divide_by_zero(capsys):
-    """Oscillator at rest at the origin has E_0 = 0; the ratio line is skipped."""
+    """Oscillator at rest at the origin has E_0 = 0; the drift line is skipped."""
     osc = HarmonicOscillator(m=1.0, k=4.0)
     config, result = _run(osc, [0.0, 0.0])
     print_summary(osc, "Forward Euler", config, result)  # must not raise
     out = capsys.readouterr().out
-    assert "Energy ratio" not in out
+    assert "energy drift" not in out
